@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matematyczne Klocki - Gra dla dzieci</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (przyjazna, zaokrąglona czcionka dla dzieci) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Animacja zaznaczenia dla pada / klawiatury */
+        .focused-card {
+            transform: scale(1.08) translateY(-6px) !important;
+            box-shadow: 0 0 0 6px #facc15, 0 0 25px 8px rgba(250, 204, 21, 0.75), 0 20px 25px -5px rgba(0, 0, 0, 0.2) !important;
+            z-index: 20;
+        }
+
+        .focused-btn {
+            transform: scale(1.06) !important;
+            box-shadow: 0 0 0 5px #facc15, 0 0 20px 5px rgba(250, 204, 21, 0.7) !important;
+            z-index: 20;
+        }
+
+        /* Animacje reakcji */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .animate-shake {
+            animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes popBounce {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popBounce 0.4s ease-out forwards;
+        }
+
+        /* Klocki 3D-like */
+        .nb-block {
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18), inset 0 3px 0 rgba(255,255,255,0.35);
+            position: relative;
+        }
+
+        /* Pływające chmurki w tle */
+        .cloud {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 9999px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Canvas na konfetti */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-800 relative">
+
+    <!-- Ozdobne chmurki w tle -->
+    <div class="cloud w-40 h-14 top-12 left-8"></div>
+    <div class="cloud w-28 h-12 top-8 left-20"></div>
+    <div class="cloud w-56 h-16 top-24 right-12"></div>
+    <div class="cloud w-36 h-14 bottom-16 left-1/4"></div>
+
+    <!-- Canvas do konfetti -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Górny pasek stanu -->
+    <header class="relative z-10 w-full max-w-6xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+        <!-- Status pada -->
+        <div id="gamepadStatus" class="flex items-center gap-2 bg-white/90 backdrop-blur px-4 py-2 rounded-full shadow-md border-2 border-sky-200 text-sm sm:text-base font-semibold text-slate-700 transition-all">
+            <span id="gamepadIcon" class="text-xl">🎮</span>
+            <span id="gamepadText">Naciśnij przycisk na padzie lub użyj klawiatury/myszki</span>
+        </div>
+
+        <!-- Prawa strona: gwiazdki, dźwięk, powrót -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Licznik gwiazdek -->
+            <div id="scoreBadge" class="hidden flex items-center gap-2 bg-amber-100 border-2 border-amber-400 px-4 py-2 rounded-full shadow-md text-amber-800 font-bold text-lg">
+                <span>⭐</span>
+                <span id="scoreValue">0</span>
+            </div>
+
+            <!-- Przycisk dźwięku -->
+            <button id="soundToggleBtn" onclick="toggleSound()" class="flex items-center gap-1 bg-white/90 hover:bg-white border-2 border-slate-300 px-4 py-2 rounded-full shadow-md font-bold text-slate-700 transition-transform active:scale-95" title="Włącz/wyłącz dźwięk (Przycisk Y / M)">
+                <span id="soundIcon" class="text-xl">🔊</span>
+                <span class="hidden sm:inline text-sm">Dźwięk (Y)</span>
+            </button>
+
+            <!-- Przycisk powrotu do menu -->
+            <button id="menuBackBtn" onclick="goToMenu()" class="hidden flex items-center gap-1 bg-rose-500 hover:bg-rose-600 text-white border-b-4 border-rose-700 px-4 py-2 rounded-full shadow-md font-bold transition-transform active:scale-95" title="Powrót do menu (Przycisk B / Esc)">
+                <span>🏠</span>
+                <span class="hidden sm:inline text-sm">Menu (B)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Główny kontener -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-6xl mx-auto px-4 pb-8">
+
+        <!-- EKRAN MENU -->
+        <section id="menuScreen" class="w-full max-w-4xl flex flex-col items-center text-center animate-pop">
+            <!-- Powitanie z klockami -->
+            <div class="flex items-end justify-center gap-2 sm:gap-3 mb-4" id="heroBlocks"></div>
+
+            <h1 class="text-4xl sm:text-6xl font-bold text-indigo-700 drop-shadow-sm mb-2 tracking-wide">
+                Matematyczne Klocki!
+            </h1>
+            <p class="text-lg sm:text-2xl text-slate-600 font-medium mb-8">
+                Wybierz zabawę i policz razem z nami!
+            </p>
+
+            <!-- Siatka wyboru trybu -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full px-2">
+                <button data-menu-idx="0" onclick="startGame('add10')" class="menu-option group bg-gradient-to-br from-emerald-400 to-green-500 text-white rounded-3xl p-6 shadow-xl border-b-8 border-green-700 transition-all duration-200 flex items-center gap-4 text-left">
+                    <div class="bg-white/25 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl font-bold shadow-inner">➕</div>
+                    <div>
+                        <div class="text-2xl sm:text-3xl font-bold">Dodawanie</div>
+                        <div class="text-green-100 text-lg font-medium">do 10</div>
+                    </div>
+                </button>
+
+                <button data-menu-idx="1" onclick="startGame('sub10')" class="menu-option group bg-gradient-to-br from-sky-400 to-blue-500 text-white rounded-3xl p-6 shadow-xl border-b-8 border-blue-700 transition-all duration-200 flex items-center gap-4 text-left">
+                    <div class="bg-white/25 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl font-bold shadow-inner">➖</div>
+                    <div>
+                        <div class="text-2xl sm:text-3xl font-bold">Odejmowanie</div>
+                        <div class="text-blue-100 text-lg font-medium">do 10</div>
+                    </div>
+                </button>
+
+                <button data-menu-idx="2" onclick="startGame('mix10')" class="menu-option group bg-gradient-to-br from-amber-400 to-orange-500 text-white rounded-3xl p-6 shadow-xl border-b-8 border-orange-700 transition-all duration-200 flex items-center gap-4 text-left">
+                    <div class="bg-white/25 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl font-bold shadow-inner">🔀</div>
+                    <div>
+                        <div class="text-2xl sm:text-3xl font-bold">Mieszane</div>
+                        <div class="text-orange-100 text-lg font-medium">dodawanie i odejmowanie</div>
+                    </div>
+                </button>
+
+                <button data-menu-idx="3" onclick="startGame('hard20')" class="menu-option group bg-gradient-to-br from-fuchsia-400 to-purple-600 text-white rounded-3xl p-6 shadow-xl border-b-8 border-purple-800 transition-all duration-200 flex items-center gap-4 text-left">
+                    <div class="bg-white/25 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl font-bold shadow-inner">🚀</div>
+                    <div>
+                        <div class="text-2xl sm:text-3xl font-bold">Trudniejsze</div>
+                        <div class="text-purple-100 text-lg font-medium">do 20</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Podpowiedź sterowania -->
+            <div class="mt-8 bg-white/75 backdrop-blur px-6 py-3 rounded-2xl shadow-sm text-slate-600 font-medium text-sm sm:text-base flex flex-wrap justify-center gap-4">
+                <span>🕹️ Gałka / Strzałki: Wybór</span>
+                <span>🅰️ Przycisk A / Enter: Zatwierdź</span>
+                <span>🅱️ B / Esc: Menu</span>
+                <span>🅨 Y / M: Dźwięk</span>
+            </div>
+        </section>
+
+        <!-- EKRAN ROZGRYWKI -->
+        <section id="gameScreen" class="hidden w-full flex-col items-center">
+            <!-- Baner z komunikatem zwrotnym -->
+            <div id="feedbackBanner" class="h-14 flex items-center justify-center mb-2">
+                <div id="feedbackText" class="text-3xl sm:text-4xl font-bold text-center opacity-0 transition-all duration-300 px-6 py-1 rounded-full"></div>
+            </div>
+
+            <!-- Tablica z działaniem matematycznym -->
+            <div id="equationBoard" class="w-full max-w-5xl bg-white/90 backdrop-blur rounded-[2.5rem] shadow-2xl border-4 border-indigo-100 p-4 sm:p-8 mb-6 sm:mb-8 flex flex-wrap items-center justify-center gap-3 sm:gap-6 min-h-[220px] sm:min-h-[260px]">
+                <!-- Pierwsza liczba -->
+                <div class="flex flex-col items-center gap-2">
+                    <div id="num1Visual" class="flex items-end justify-center min-h-[120px] sm:min-h-[150px]"></div>
+                    <div id="num1Label" class="text-3xl sm:text-5xl font-bold text-slate-800 bg-slate-100 px-5 py-1 rounded-2xl shadow-inner">3</div>
+                </div>
+
+                <!-- Operator (+ lub -) -->
+                <div id="operatorSymbol" class="text-5xl sm:text-7xl font-bold text-indigo-600 px-2 pb-10">+</div>
+
+                <!-- Druga liczba -->
+                <div class="flex flex-col items-center gap-2">
+                    <div id="num2Visual" class="flex items-end justify-center min-h-[120px] sm:min-h-[150px]"></div>
+                    <div id="num2Label" class="text-3xl sm:text-5xl font-bold text-slate-800 bg-slate-100 px-5 py-1 rounded-2xl shadow-inner">2</div>
+                </div>
+
+                <!-- Znak równości -->
+                <div class="text-5xl sm:text-7xl font-bold text-indigo-600 px-2 pb-10">=</div>
+
+                <!-- Pytajnik / Wynik -->
+                <div class="flex flex-col items-center gap-2">
+                    <div id="resultVisual" class="flex items-end justify-center min-h-[120px] sm:min-h-[150px] min-w-[70px]">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-amber-100 border-4 border-dashed border-amber-400 flex items-center justify-center text-5xl sm:text-6xl font-bold text-amber-500 animate-pulse">?</div>
+                    </div>
+                    <div id="resultLabel" class="text-3xl sm:text-5xl font-bold text-amber-500 bg-amber-50 px-5 py-1 rounded-2xl border-2 border-amber-200">?</div>
+                </div>
+            </div>
+
+            <!-- 3 duże karty z odpowiedziami -->
+            <div id="answersGrid" class="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-4xl">
+                <!-- Karty generowane dynamicznie -->
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. KONFIGURACJA I STAN GRY
+        // ==========================================
+        let currentScreen = 'menu'; // 'menu' | 'game'
+        let currentMode = 'add10';
+        let soundEnabled = true;
+        let score = 0;
+
+        // Indeksy zaznaczenia (dla pada i klawiatury)
+        let menuFocusIndex = 0;
+        let answerFocusIndex = 1; // startujemy od środka, wygodnie dla 6-latka!
+
+        // Aktualne zadanie
+        let currentQuestion = {
+            a: 0,
+            b: 0,
+            op: '+',
+            answer: 0,
+            options: []
+        };
+        let isLocked = false; // blokada podczas animacji poprawnej odpowiedzi
+
+        // Kolory inspirowane Numberblocks
+        const RAINBOW_COLORS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#6366f1', '#a855f7'];
+        const NINE_GRAYS = ['#9ca3af', '#6b7280', '#4b5563'];
+
+        // ==========================================
+        // 2. SYSTEM DŹWIĘKOWY (Web Audio API)
+        // ==========================================
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.15, volume = 0.15, delay = 0) {
+            if (!soundEnabled) return;
+            ensureAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+            gain.gain.setValueAtTime(0, audioCtx.currentTime + delay);
+            gain.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + delay + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + duration + 0.02);
+        }
+
+        function playSoundMove() {
+            playTone(520, 'triangle', 0.07, 0.08);
+        }
+
+        function playSoundSuccess() {
+            // Wesoła fanfara C-E-G-C
+            playTone(523.25, 'triangle', 0.18, 0.16, 0.0);
+            playTone(659.25, 'triangle', 0.18, 0.16, 0.1);
+            playTone(783.99, 'triangle', 0.18, 0.16, 0.2);
+            playTone(1046.50, 'sine', 0.4, 0.2, 0.3);
+        }
+
+        function playSoundWrong() {
+            // Delikatne "ups"
+            playTone(280, 'sine', 0.18, 0.14, 0.0);
+            playTone(220, 'sine', 0.25, 0.14, 0.12);
+        }
+
+        function playSoundStart() {
+            playTone(440, 'triangle', 0.1, 0.12, 0);
+            playTone(660, 'triangle', 0.18, 0.15, 0.08);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            icon.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSoundMove();
+        }
+
+        // ==========================================
+        // 3. GENERATOR POSTACI NUMBERBLOCKS
+        // ==========================================
+        function getBlockStyle(num, indexInStack) {
+            // indexInStack od 0 (dół) do num-1 (góra)
+            if (num === 1) return { bg: '#ef4444', border: '#b91c1c' }; // Czerwony
+            if (num === 2) return { bg: '#f97316', border: '#c2410c' }; // Pomarańczowy
+            if (num === 3) return { bg: '#facc15', border: '#ca8a04' }; // Żółty
+            if (num === 4) return { bg: '#22c55e', border: '#15803d' }; // Zielony
+            if (num === 5) return { bg: '#3b82f6', border: '#1d4ed8' }; // Niebieski
+            if (num === 6) return { bg: '#a855f7', border: '#7e22ce' }; // Fioletowy
+            if (num === 7) {
+                const c = RAINBOW_COLORS[indexInStack % RAINBOW_COLORS.length];
+                return { bg: c, border: 'rgba(0,0,0,0.2)' }; // Tęczowy
+            }
+            if (num === 8) return { bg: '#ec4899', border: '#be185d' }; // Różowy / Magenta
+            if (num === 9) {
+                const shade = NINE_GRAYS[Math.floor(indexInStack / 3) % 3];
+                return { bg: shade, border: '#374151' }; // Szary w 3 odcieniach
+            }
+            if (num === 10) {
+                return { bg: '#ffffff', border: '#ef4444', isTen: true }; // Biały z czerwoną obwódką
+            }
+            // Dla liczb 11-20 (połączenie dziesiątki i jedności)
+            return { bg: '#ef4444', border: '#b91c1c' };
+        }
+
+        function createSingleBlockElement(size, styleObj, hasFace = false) {
+            const block = document.createElement('div');
+            block.className = 'nb-block rounded-md flex items-center justify-center shrink-0';
+            block.style.width = `${size}px`;
+            block.style.height = `${size}px`;
+            block.style.backgroundColor = styleObj.bg;
+            block.style.border = `${styleObj.isTen ? 3 : 2}px solid ${styleObj.border}`;
+
+            if (hasFace) {
+                // Oczy i uśmiech w SVG
+                const faceSize = Math.max(14, size * 0.85);
+                block.innerHTML = `
+                    <svg width="${faceSize}" height="${faceSize}" viewBox="0 0 40 40" class="overflow-visible">
+                        <!-- Oczy -->
+                        <circle cx="13" cy="15" r="5" fill="white" stroke="#1f2937" stroke-width="1.5"/>
+                        <circle cx="27" cy="15" r="5" fill="white" stroke="#1f2937" stroke-width="1.5"/>
+                        <circle cx="13" cy="15" r="2.2" fill="#1f2937"/>
+                        <circle cx="27" cy="15" r="2.2" fill="#1f2937"/>
+                        <!-- Uśmiech -->
+                        <path d="M 12 25 Q 20 33 28 25" fill="none" stroke="#1f2937" stroke-width="2.8" stroke-linecap="round"/>
+                    </svg>
+                `;
+            }
+            return block;
+        }
+
+        function buildCharacterStack(num, blockSize = 26) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-end justify-center gap-1';
+
+            if (num <= 0) {
+                // Zero jako mały pierścień / chmurka
+                const zero = document.createElement('div');
+                zero.className = 'rounded-full border-4 border-slate-400 bg-white/80 flex items-center justify-center text-slate-400 font-bold';
+                zero.style.width = `${blockSize * 1.6}px`;
+                zero.style.height = `${blockSize * 1.6}px`;
+                zero.style.fontSize = `${blockSize}px`;
+                zero.textContent = '0';
+                wrapper.appendChild(zero);
+                return wrapper;
+            }
+
+            if (num <= 10) {
+                // Dzielimy wyższe liczby na 2 kolumny, żeby ładnie mieściły się w ekranie
+                const cols = num >= 6 ? 2 : 1;
+                if (num === 9) {
+                    // 9 to klasyczny kwadrat 3x3!
+                    const grid = document.createElement('div');
+                    grid.className = 'grid grid-cols-3 gap-0.5';
+                    for (let r = 2; r >= 0; r--) {
+                        for (let c = 0; c < 3; c++) {
+                            const idx = r * 3 + c;
+                            const isFace = (r === 2 && c === 1);
+                            grid.appendChild(createSingleBlockElement(blockSize, getBlockStyle(9, idx), isFace));
+                        }
+                    }
+                    wrapper.appendChild(grid);
+                    return wrapper;
+                }
+
+                if (cols === 1) {
+                    const col = document.createElement('div');
+                    col.className = 'flex flex-col-reverse gap-0.5';
+                    for (let i = 0; i < num; i++) {
+                        col.appendChild(createSingleBlockElement(blockSize, getBlockStyle(num, i), i === num - 1));
+                    }
+                    wrapper.appendChild(col);
+                } else {
+                    const perCol = Math.ceil(num / 2);
+                    const grid = document.createElement('div');
+                    grid.className = 'flex items-end gap-0.5';
+                    let count = 0;
+                    for (let c = 0; c < 2; c++) {
+                        const col = document.createElement('div');
+                        col.className = 'flex flex-col-reverse gap-0.5';
+                        const itemsInThisCol = c === 0 ? perCol : num - perCol;
+                        for (let i = 0; i < itemsInThisCol; i++) {
+                            const isFace = (c === 0 && i === itemsInThisCol - 1);
+                            col.appendChild(createSingleBlockElement(blockSize, getBlockStyle(num, count), isFace));
+                            count++;
+                        }
+                        grid.appendChild(col);
+                    }
+                    wrapper.appendChild(grid);
+                }
+            } else {
+                // Liczby 11 - 20: dziesiątka + reszta
+                const tens = Math.floor(num / 10);
+                const ones = num % 10;
+                const smallSize = Math.max(16, Math.floor(blockSize * 0.78));
+                for (let t = 0; t < tens; t++) {
+                    wrapper.appendChild(buildCharacterStack(10, smallSize));
+                }
+                if (ones > 0) {
+                    wrapper.appendChild(buildCharacterStack(ones, smallSize));
+                }
+            }
+
+            return wrapper;
+        }
+
+        // Dekoracyjne klocki w menu głównym (1, 2, 3, 4, 5)
+        function renderHeroBlocks() {
+            const hero = document.getElementById('heroBlocks');
+            hero.innerHTML = '';
+            [1, 2, 3, 4, 5].forEach(n => {
+                const el = buildCharacterStack(n, 22);
+                hero.appendChild(el);
+            });
+        }
+
+        // ==========================================
+        // 4. LOGIKA GRY I ZADAŃ
+        // ==========================================
+        function startGame(mode) {
+            ensureAudio();
+            playSoundStart();
+            currentMode = mode;
+            score = 0;
+            updateScoreUI();
+
+            currentScreen = 'game';
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('flex');
+            document.getElementById('scoreBadge').classList.remove('hidden');
+            document.getElementById('menuBackBtn').classList.remove('hidden');
+
+            generateQuestion();
+        }
+
+        function goToMenu() {
+            playSoundMove();
+            currentScreen = 'menu';
+            isLocked = false;
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('flex');
+            document.getElementById('menuScreen').classList.remove('hidden');
+            document.getElementById('scoreBadge').classList.add('hidden');
+            document.getElementById('menuBackBtn').classList.add('hidden');
+            updateFocusVisuals();
+        }
+
+        function updateScoreUI() {
+            document.getElementById('scoreValue').textContent = score;
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateQuestion() {
+            isLocked = false;
+            hideFeedback();
+
+            let op = '+';
+            if (currentMode === 'add10') op = '+';
+            else if (currentMode === 'sub10') op = '-';
+            else op = Math.random() < 0.5 ? '+' : '-';
+
+            let a, b, answer;
+            const maxVal = currentMode === 'hard20' ? 20 : 10;
+
+            if (op === '+') {
+                answer = randInt(2, maxVal);
+                a = randInt(1, answer - 1);
+                b = answer - a;
+            } else {
+                a = randInt(2, maxVal);
+                b = randInt(1, a - 1);
+                answer = a - b;
+            }
+
+            // Generowanie 2 błędnych odpowiedzi blisko poprawnej
+            const optionsSet = new Set([answer]);
+            while (optionsSet.size < 3) {
+                let offset = randInt(-3, 3);
+                if (offset === 0) offset = 1;
+                let wrong = answer + offset;
+                if (wrong >= 1 && wrong <= maxVal) {
+                    optionsSet.add(wrong);
+                } else {
+                    optionsSet.add(randInt(1, maxVal));
+                }
+            }
+            const options = Array.from(optionsSet).sort(() => Math.random() - 0.5);
+
+            currentQuestion = { a, b, op, answer, options };
+            answerFocusIndex = 1; // zaznacz środkową kartę
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const { a, b, op, options } = currentQuestion;
+            const blockSize = Math.max(a, b) > 10 ? 20 : 28;
+
+            const n1Vis = document.getElementById('num1Visual');
+            const n2Vis = document.getElementById('num2Visual');
+            const resVis = document.getElementById('resultVisual');
+
+            n1Vis.innerHTML = '';
+            n2Vis.innerHTML = '';
+            n1Vis.appendChild(buildCharacterStack(a, blockSize));
+            n2Vis.appendChild(buildCharacterStack(b, blockSize));
+
+            document.getElementById('num1Label').textContent = a;
+            document.getElementById('num2Label').textContent = b;
+            document.getElementById('operatorSymbol').textContent = op === '+' ? '+' : '−';
+
+            // Reset pytajnika
+            resVis.innerHTML = `<div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-amber-100 border-4 border-dashed border-amber-400 flex items-center justify-center text-5xl sm:text-6xl font-bold text-amber-500 animate-pulse">?</div>`;
+            document.getElementById('resultLabel').textContent = '?';
+            document.getElementById('resultLabel').className = 'text-3xl sm:text-5xl font-bold text-amber-500 bg-amber-50 px-5 py-1 rounded-2xl border-2 border-amber-200';
+
+            // Render 3 kart odpowiedzi
+            const grid = document.getElementById('answersGrid');
+            grid.innerHTML = '';
+            const cardColors = [
+                'from-white to-sky-50 border-sky-300',
+                'from-white to-amber-50 border-amber-300',
+                'from-white to-rose-50 border-rose-300'
+            ];
+
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.dataset.answerIdx = idx;
+                btn.onclick = () => selectAnswer(idx);
+                btn.className = `answer-card bg-gradient-to-b ${cardColors[idx]} border-4 border-b-8 rounded-3xl p-3 sm:p-5 shadow-xl flex flex-col items-center justify-between gap-2 sm:gap-3 transition-all duration-200 min-h-[170px] sm:min-h-[210px]`;
+
+                const visContainer = document.createElement('div');
+                visContainer.className = 'flex items-end justify-center flex-1';
+                visContainer.appendChild(buildCharacterStack(opt, opt > 10 ? 15 : 22));
+
+                const numLabel = document.createElement('div');
+                numLabel.className = 'text-4xl sm:text-6xl font-bold text-slate-800';
+                numLabel.textContent = opt;
+
+                btn.appendChild(visContainer);
+                btn.appendChild(numLabel);
+                grid.appendChild(btn);
+            });
+
+            updateFocusVisuals();
+        }
+
+        function showFeedback(text, isSuccess) {
+            const el = document.getElementById('feedbackText');
+            el.textContent = text;
+            el.className = `text-3xl sm:text-4xl font-bold text-center transition-all duration-300 px-8 py-2 rounded-full shadow-lg opacity-100 animate-pop ${
+                isSuccess
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-rose-500 text-white'
+            }`;
+        }
+
+        function hideFeedback() {
+            const el = document.getElementById('feedbackText');
+            el.className = 'text-3xl sm:text-4xl font-bold text-center opacity-0 transition-all duration-300 px-6 py-1 rounded-full';
+        }
+
+        function selectAnswer(idx) {
+            if (isLocked) return;
+            answerFocusIndex = idx;
+            updateFocusVisuals();
+
+            const chosen = currentQuestion.options[idx];
+            const card = document.querySelector(`.answer-card[data-answer-idx="${idx}"]`);
+
+            if (chosen === currentQuestion.answer) {
+                isLocked = true;
+                score++;
+                updateScoreUI();
+                playSoundSuccess();
+
+                const praises = ['Brawo! ✨', 'Super! 🎉', 'Świetnie! ⭐', 'Wspaniale! 🏆'];
+                showFeedback(praises[randInt(0, praises.length - 1)], true);
+
+                // Pokaż klocek wyniku na tablicy
+                const resVis = document.getElementById('resultVisual');
+                resVis.innerHTML = '';
+                resVis.appendChild(buildCharacterStack(chosen, chosen > 10 ? 18 : 26));
+                resVis.classList.add('animate-pop');
+                const resLabel = document.getElementById('resultLabel');
+                resLabel.textContent = chosen;
+                resLabel.className = 'text-3xl sm:text-5xl font-bold text-emerald-700 bg-emerald-100 px-5 py-1 rounded-2xl border-2 border-emerald-400';
+
+                fireConfetti();
+
+                setTimeout(() => {
+                    resVis.classList.remove('animate-pop');
+                    generateQuestion();
+                }, 1700);
+            } else {
+                playSoundWrong();
+                showFeedback('Spróbuj jeszcze raz! 💪', false);
+                if (card) {
+                    card.classList.remove('animate-shake');
+                    void card.offsetWidth; // trigger reflow
+                    card.classList.add('animate-shake');
+                }
+            }
+        }
+
+        // ==========================================
+        // 5. AKTUALIZACJA ZAZNACZENIA (FOCUS)
+        // ==========================================
+        function updateFocusVisuals() {
+            document.querySelectorAll('.focused-btn').forEach(el => el.classList.remove('focused-btn'));
+            document.querySelectorAll('.focused-card').forEach(el => el.classList.remove('focused-card'));
+
+            if (currentScreen === 'menu') {
+                const btn = document.querySelector(`.menu-option[data-menu-idx="${menuFocusIndex}"]`);
+                if (btn) btn.classList.add('focused-btn');
+            } else if (currentScreen === 'game') {
+                const card = document.querySelector(`.answer-card[data-answer-idx="${answerFocusIndex}"]`);
+                if (card) card.classList.add('focused-card');
+            }
+        }
+
+        function handleDirection(dir) {
+            if (currentScreen === 'menu') {
+                // Układ 2x2: 0 1 / 2 3
+                let next = menuFocusIndex;
+                if (dir === 'left' && menuFocusIndex % 2 === 1) next--;
+                if (dir === 'right' && menuFocusIndex % 2 === 0) next++;
+                if (dir === 'up' && menuFocusIndex >= 2) next -= 2;
+                if (dir === 'down' && menuFocusIndex < 2) next += 2;
+                if (next !== menuFocusIndex) {
+                    menuFocusIndex = next;
+                    playSoundMove();
+                    updateFocusVisuals();
+                }
+            } else if (currentScreen === 'game' && !isLocked) {
+                let next = answerFocusIndex;
+                if (dir === 'left') next = (answerFocusIndex + 2) % 3;
+                if (dir === 'right') next = (answerFocusIndex + 1) % 3;
+                if (next !== answerFocusIndex) {
+                    answerFocusIndex = next;
+                    playSoundMove();
+                    updateFocusVisuals();
+                }
+            }
+        }
+
+        function handleConfirm() {
+            ensureAudio();
+            if (currentScreen === 'menu') {
+                const modes = ['add10', 'sub10', 'mix10', 'hard20'];
+                startGame(modes[menuFocusIndex]);
+            } else if (currentScreen === 'game' && !isLocked) {
+                selectAnswer(answerFocusIndex);
+            }
+        }
+
+        // ==========================================
+        // 6. KLAWIATURA
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') handleDirection('left');
+            else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') handleDirection('right');
+            else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') handleDirection('up');
+            else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') handleDirection('down');
+            else if (e.key === 'Enter' || e.key === ' ') handleConfirm();
+            else if (e.key === 'Escape' || e.key === 'Backspace') {
+                if (currentScreen === 'game') goToMenu();
+            } else if (e.key === 'm' || e.key === 'M') {
+                toggleSound();
+            }
+        });
+
+        // ==========================================
+        // 7. OBSŁUGA PADA (Gamepad API)
+        // ==========================================
+        let prevButtons = [];
+        let lastAxisMove = 0;
+
+        window.addEventListener('gamepadconnected', (e) => {
+            updateGamepadBadge(true, e.gamepad.id);
+        });
+
+        window.addEventListener('gamepaddisconnected', () => {
+            updateGamepadBadge(false);
+        });
+
+        function updateGamepadBadge(connected, name = '') {
+            const box = document.getElementById('gamepadStatus');
+            const text = document.getElementById('gamepadText');
+            if (connected) {
+                box.className = 'flex items-center gap-2 bg-emerald-100 border-2 border-emerald-400 px-4 py-2 rounded-full shadow-md text-sm sm:text-base font-bold text-emerald-800 transition-all';
+                text.textContent = 'Pad podłączony! 🎮';
+            } else {
+                box.className = 'flex items-center gap-2 bg-white/90 backdrop-blur px-4 py-2 rounded-full shadow-md border-2 border-sky-200 text-sm sm:text-base font-semibold text-slate-700 transition-all';
+                text.textContent = 'Naciśnij przycisk na padzie lub użyj klawiatury/myszki';
+            }
+        }
+
+        function pollGamepad() {
+            const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+            const gp = Array.from(gamepads).find(g => g !== null);
+
+            if (gp) {
+                updateGamepadBadge(true);
+                const now = performance.now();
+
+                // Gałka analogowa (lewa)
+                const ax = gp.axes[0] || 0;
+                const ay = gp.axes[1] || 0;
+                if (now - lastAxisMove > 220) {
+                    if (ax < -0.55) { handleDirection('left'); lastAxisMove = now; }
+                    else if (ax > 0.55) { handleDirection('right'); lastAxisMove = now; }
+                    else if (ay < -0.55) { handleDirection('up'); lastAxisMove = now; }
+                    else if (ay > 0.55) { handleDirection('down'); lastAxisMove = now; }
+                }
+
+                // Przyciski (z detekcją pojedynczego naciśnięcia)
+                const justPressed = (idx) => gp.buttons[idx] && gp.buttons[idx].pressed && !prevButtons[idx];
+
+                if (justPressed(0)) handleConfirm(); // A / Cross
+                if (justPressed(1) && currentScreen === 'game') goToMenu(); // B / Circle
+                if (justPressed(3) || justPressed(8)) toggleSound(); // Y / Triangle / Select
+
+                // D-Pad (Krzyżak)
+                if (justPressed(12)) handleDirection('up');
+                if (justPressed(13)) handleDirection('down');
+                if (justPressed(14)) handleDirection('left');
+                if (justPressed(15)) handleDirection('right');
+
+                prevButtons = gp.buttons.map(b => b.pressed);
+            }
+
+            requestAnimationFrame(pollGamepad);
+        }
+
+        // ==========================================
+        // 8. ANIMACJA KONFETTI (Canvas)
+        // ==========================================
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function fireConfetti() {
+            const colors = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
+            for (let i = 0; i < 80; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.8) * 18,
+                    size: Math.random() * 10 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    life: 1.0
+                });
+            }
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles = particles.filter(p => p.life > 0);
+
+            for (const p of particles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.45; // grawitacja
+                p.rot += p.vRot;
+                p.life -= 0.015;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot * Math.PI / 180);
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+                ctx.restore();
+            }
+
+            requestAnimationFrame(animateConfetti);
+        }
+
+        // Start aplikacji
+        window.onload = function () {
+            renderHeroBlocks();
+            updateFocusVisuals();
+            pollGamepad();
+            animateConfetti();
+        };
+    </script>
+</body>
+</html>
