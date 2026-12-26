@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADAŚ – Matematyczne Klocki</title>
+  <style>
+    :root {
+      --bg1: #1e293b;
+      --bg2: #0f172a;
+      --card: rgba(30, 41, 59, 0.92);
+      --accent: #facc15;
+      --accent-dark: #ca8a04;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --info: #38bdf8;
+      --text: #f8fafc;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #334155 0%, var(--bg1) 45%, var(--bg2) 100%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Odznaka w rogu */
+    .corner-badge {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      background: linear-gradient(135deg, #f43f5e, #fb923c);
+      color: #fff;
+      font-weight: 800;
+      font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(244, 63, 94, 0.4);
+      z-index: 20;
+      letter-spacing: 0.3px;
+    }
+
+    /* Duży napis ADAŚ */
+    .hero-title {
+      font-size: clamp(2.6rem, 7vw, 5.2rem);
+      font-weight: 900;
+      letter-spacing: 6px;
+      margin: 4px 0 2px;
+      background: linear-gradient(90deg, #facc15, #fb7185, #38bdf8, #4ade80, #facc15);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shine 6s linear infinite;
+      text-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      line-height: 1.05;
+    }
+
+    @keyframes shine {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 300% 50%; }
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2.2vw, 1.3rem);
+      color: #cbd5e1;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      width: 100%;
+      max-width: 980px;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid #475569;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 980px;
+      background: var(--card);
+      border: 3px solid #475569;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Przyciski ogólne pod pilota TV */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 3px solid transparent;
+      border-radius: 20px;
+      font-weight: 800;
+      color: #fff;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:focus-visible,
+    button:hover,
+    button.focused {
+      outline: none;
+      border-color: var(--accent) !important;
+      transform: scale(1.05);
+      box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.35), 0 12px 24px rgba(0,0,0,0.4);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .mode-btn {
+      padding: 20px 16px;
+      font-size: 1.25rem;
+      background: linear-gradient(145deg, #334155, #1e293b);
+      border-color: #64748b;
+    }
+
+    .mode-btn small {
+      display: block;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .btn-shop {
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      padding: 16px 28px;
+      font-size: 1.25rem;
+      margin-top: 20px;
+    }
+
+    .btn-secondary {
+      background: #475569;
+      padding: 12px 22px;
+      font-size: 1.05rem;
+    }
+
+    .btn-help {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      padding: 12px 24px;
+      font-size: 1.35rem;
+      border-color: #7dd3fc;
+      min-width: 72px;
+    }
+
+    /* Ekran pytania */
+    .question-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .question-text {
+      font-size: clamp(2.2rem, 5.5vw, 4rem);
+      font-weight: 900;
+      margin: 10px 0 18px;
+      letter-spacing: 2px;
+    }
+
+    /* Wizualizacja klocków */
+    .blocks-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      min-height: 92px;
+      margin-bottom: 18px;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 20px;
+    }
+
+    .block-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      position: relative;
+      padding-top: 22px;
+    }
+
+    .hat-overlay {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.6rem;
+      pointer-events: none;
+    }
+
+    .nb-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2px;
+      align-items: center;
+    }
+
+    .nb-cube {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 2px solid rgba(255,255,255,0.45);
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+    }
+
+    .nb-label {
+      font-size: 1.3rem;
+      font-weight: 900;
+      margin-left: 4px;
+    }
+
+    .op-symbol {
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    /* Odpowiedzi */
+    .answers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .answers-grid { grid-template-columns: 1fr; }
+    }
+
+    .ans-btn {
+      padding: 24px 16px;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      background: linear-gradient(145deg, #2563eb, #1d4ed8);
+      border-color: #60a5fa;
+    }
+
+    .ans-btn.correct {
+      background: linear-gradient(145deg, #16a34a, #15803d) !important;
+      border-color: #86efac !important;
+    }
+
+    .ans-btn.wrong {
+      background: linear-gradient(145deg, #dc2626, #b91c1c) !important;
+      border-color: #fca5a5 !important;
+    }
+
+    /* Panel Trybu Nauki */
+    .learn-box {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 3px solid #38bdf8;
+      text-align: left;
+      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+      line-height: 1.5;
+    }
+
+    .learn-box strong { color: var(--accent); }
+
+    .feedback {
+      margin-top: 14px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      min-height: 36px;
+    }
+
+    /* Sklep / Ulepszenia */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .shop-item {
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid #475569;
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .shop-item h3 { margin: 0; font-size: 1.25rem; }
+    .shop-item p { margin: 0; color: #cbd5e1; font-size: 0.95rem; }
+
+    .shop-btn {
+      padding: 12px;
+      font-size: 1.05rem;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+    }
+
+    .shop-btn.owned {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+    }
+
+    .shop-btn.active {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: var(--accent);
+    }
+
+    /* Konfetti */
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .hint-bar {
+      margin-top: 14px;
+      font-size: 0.95rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="corner-badge">Dla naszego 6 latka</div>
+  <canvas id="confetti"></canvas>
+
+  <div class="hero-title">ADAŚ</div>
+  <div class="subtitle">Matematyczne Klocki – Gra na TV i Pilota</div>
+
+  <div class="hud">
+    <div class="pill">⭐ Gwiazdki: <span id="stars-count">0</span></div>
+    <div class="pill">❤️ Życia: <span id="lives-display">3</span></div>
+    <div class="pill">🛡️ Tarcza: <span id="shield-display">Brak</span></div>
+    <div class="pill">🎯 Zadanie: <span id="round-display">0 / 10</span></div>
+    <div class="pill">🎨 Dodatek: <span id="active-hat-display">Brak</span></div>
+  </div>
+
+  <!-- MENU GŁÓWNE -->
+  <div id="menu-screen" class="panel">
+    <h2 style="margin-top:0; font-size:1.8rem;">Wybierz poziom zabawy</h2>
+    <div class="btn-grid">
+      <button class="mode-btn" onclick="startGame('easy')">
+        🟢 Start (1–10)
+        <small>Proste dodawanie i odejmowanie</small>
+      </button>
+      <button class="mode-btn" onclick="startGame('medium')">
+        🟡 Średni (1–20)
+        <small>Większe liczby do 20</small>
+      </button>
+      <button class="mode-btn" onclick="startGame('missing')">
+        🔵 Szukaj X
+        <small>Np. 4 + ? = 9</small>
+      </button>
+      <button class="mode-btn" onclick="startGame('multiply')">
+        🟣 Mnożenie
+        <small>Grupy klocków (2×3, 3×4...)</small>
+      </button>
+      <button class="mode-btn" onclick="startGame('triple')">
+        🟠 3 Liczby
+        <small>Np. 2 + 5 - 3</small>
+      </button>
+      <button class="mode-btn" onclick="startGame('learn')">
+        💡 Tryb Nauki
+        <small>Bez tracenia żyć, z podpowiedziami</small>
+      </button>
+    </div>
+
+    <button class="btn-shop" onclick="openShop()">🛒 Sklep i Ulepszenia za gwiazdki</button>
+    <div class="hint-bar">Sterowanie: Strzałki na pilocie / klawiaturze + OK (Enter). Klawisz <b>?</b> lub <b>H</b> = pomoc w zadaniu.</div>
+  </div>
+
+  <!-- EKRAN GRY -->
+  <div id="game-screen" class="panel hidden">
+    <div class="question-top">
+      <button class="btn-secondary" onclick="backToMenu()">⬅ Menu</button>
+      <div style="font-weight:800; font-size:1.15rem;" id="mode-badge">Tryb</div>
+      <button class="btn-help" id="help-btn" onclick="toggleLearnHelp()" title="Pokaż odpowiedź i jak ją obliczyć">?</button>
+    </div>
+
+    <div class="question-text" id="question-text">2 + 3 = ?</div>
+    <div class="blocks-stage" id="blocks-stage"></div>
+
+    <div class="answers-grid" id="answers-grid"></div>
+
+    <div id="learn-box" class="learn-box hidden"></div>
+    <div id="feedback" class="feedback"></div>
+
+    <div style="margin-top:14px;">
+      <button id="next-btn" class="btn-shop hidden" style="margin-top:6px;" onclick="nextQuestion()">Następne zadanie ➡</button>
+    </div>
+  </div>
+
+  <!-- EKRAN SKLEPU / ULEPSZEŃ -->
+  <div id="shop-screen" class="panel hidden">
+    <div class="question-top">
+      <button class="btn-secondary" onclick="backToMenu()">⬅ Wróć</button>
+      <h2 style="margin:0; font-size:1.8rem;">🛒 Sklep i Ulepszenia Adasia</h2>
+      <div class="pill">⭐ <span id="shop-stars">0</span></div>
+    </div>
+    <p style="color:#cbd5e1;">Zbieraj gwiazdki za dobre odpowiedzi i odblokowuj dodatki dla klocków!</p>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+
+  <!-- EKRAN PODSUMOWANIA -->
+  <div id="summary-screen" class="panel hidden">
+    <h2 style="font-size:2.4rem; margin:10px 0;" id="summary-title">Brawo Adaś! 🎉</h2>
+    <p style="font-size:1.4rem;" id="summary-text"></p>
+    <div style="display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:20px;">
+      <button class="btn-shop" style="margin:0;" onclick="startGame(currentMode)">Zagraj jeszcze raz</button>
+      <button class="btn-secondary" onclick="openShop()">🛒 Idź do sklepu</button>
+      <button class="btn-secondary" onclick="backToMenu()">⬅ Menu</button>
+    </div>
+  </div>
+
+  <script>
+    // Kolory inspirowane klockami
+    const BLOCK_COLORS = {
+      1:'#ef4444', 2:'#f97316', 3:'#facc15', 4:'#22c55e', 5:'#06b6d4',
+      6:'#a855f7', 7:'#ec4899', 8:'#3b82f6', 9:'#94a3b8', 10:'#f8fafc'
+    };
+
+    const SHOP_ITEMS = [
+      { id: 'hat_crown',  name: '👑 Złota Korona',       desc: 'Korona na klockach w zadaniu',        cost: 5,  type: 'hat', icon: '👑' },
+      { id: 'hat_cool',   name: '😎 Okulary Mistrza',    desc: 'Fajne okulary na klockach',           cost: 8,  type: 'hat', icon: '😎' },
+      { id: 'hat_party',  name: '🎉 Czapka Imprezowa',   desc: 'Kolorowa czapka na głowie klocka',    cost: 10, type: 'hat', icon: '🥳' },
+      { id: 'hat_rocket', name: '🚀 Turbo Rakieta',      desc: 'Rakieta nad klockami Adasia',         cost: 15, type: 'hat', icon: '🚀' },
+      { id: 'upg_shield', name: '🛡️ Tarcza Błędu',       desc: 'Chroni 1 serduszko w każdej rundzie', cost: 12, type: 'perk' },
+      { id: 'upg_double', name: '✨ Podwójne Gwiazdki',  desc: '+1 ekstra gwiazdka za dobrą odp.',    cost: 20, type: 'perk' },
+      { id: 'upg_mega',   name: '🎊 Mega Konfetti',      desc: 'Ogromny wybuch konfetti po trafieniu', cost: 15, type: 'perk' }
+    ];
+
+    const SAVE_KEY = 'adas_klocki_save_v2';
+    let saveData = loadSave();
+
+    let currentMode = 'easy';
+    let round = 0;
+    const TOTAL_ROUNDS = 10;
+    let lives = 3;
+    let shieldAvailable = false;
+    let roundStars = 0;
+    let currentQuestion = null;
+    let answered = false;
+
+    // Web Audio API - proste dźwięki
+    let audioCtx = null;
+    function beep(freq, dur, type='sine') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playGood() {
+      beep(523, 0.12);
+      setTimeout(() => beep(659, 0.12), 100);
+      setTimeout(() => beep(784, 0.25), 200);
+    }
+
+    function playBad() {
+      beep(220, 0.25, 'sawtooth');
+    }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { stars: 0, owned: [], activeHat: '' };
+    }
+
+    function persistSave() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById('stars-count').textContent = saveData.stars;
+      document.getElementById('shop-stars').textContent = saveData.stars;
+      document.getElementById('lives-display').textContent = currentMode === 'learn' ? '∞' : '❤️'.repeat(Math.max(0, lives)) || '0';
+      document.getElementById('round-display').textContent = `${round} / ${TOTAL_ROUNDS}`;
+      document.getElementById('shield-display').textContent =
+        saveData.owned.includes('upg_shield') ? (shieldAvailable ? 'Aktywna' : 'Użyta') : 'Brak';
+      const hatItem = SHOP_ITEMS.find(i => i.id === saveData.activeHat);
+      document.getElementById('active-hat-display').textContent = hatItem ? hatItem.icon : 'Brak';
+    }
+
+    function showScreen(id) {
+      ['menu-screen','game-screen','shop-screen','summary-screen'].forEach(s => {
+        document.getElementById(s).classList.toggle('hidden', s !== id);
+      });
+    }
+
+    function backToMenu() {
+      showScreen('menu-screen');
+      updateHud();
+    }
+
+    function startGame(mode) {
+      currentMode = mode;
+      round = 0;
+      roundStars = 0;
+      lives = 3;
+      shieldAvailable = saveData.owned.includes('upg_shield');
+      const labels = {
+        easy: '🟢 Start (1–10)',
+        medium: '🟡 Średni (1–20)',
+        missing: '🔵 Szukaj X',
+        multiply: '🟣 Mnożenie',
+        triple: '🟠 3 Liczby',
+        learn: '💡 Tryb Nauki'
+      };
+      document.getElementById('mode-badge').textContent = labels[mode] || mode;
+      showScreen('game-screen');
+      nextQuestion();
+    }
+
+    function rand(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function makeQuestion(mode) {
+      const m = mode === 'learn' ? ['easy', 'medium', 'missing'][rand(0,2)] : mode;
+
+      if (m === 'easy') {
+        const add = Math.random() < 0.55;
+        if (add) {
+          const a = rand(1, 5), b = rand(1, 5);
+          const ans = a + b;
+          const steps = [];
+          for (let i = 1; i <= b; i++) steps.push(a + i);
+          return {
+            text: `${a} + ${b} = ?`,
+            answer: ans,
+            visual: [{n:a}, {op:'+'}, {n:b}],
+            explain: `Zacznij od liczby <strong>${a}</strong> i dolicz <strong>${b}</strong> kolejne klocki: ${a} → ${steps.join(', ')}.<br>Poprawna odpowiedź to <strong>${ans}</strong>!`
+          };
+        } else {
+          const a = rand(4, 10), b = rand(1, a - 1);
+          const ans = a - b;
+          const steps = [];
+          for (let i = 1; i <= b; i++) steps.push(a - i);
+          return {
+            text: `${a} − ${b} = ?`,
+            answer: ans,
+            visual: [{n:a}, {op:'−'}, {n:b}],
+            explain: `Masz <strong>${a}</strong> klocków i zabierasz <strong>${b}</strong>. Odliczaj w dół: ${a} → ${steps.join(', ')}.<br>Zostaje <strong>${ans}</strong>!`
+          };
+        }
+      }
+
+      if (m === 'medium') {
+        const add = Math.random() < 0.55;
+        if (add) {
+          const a = rand(5, 11), b = rand(3, 9);
+          const ans = a + b;
+          return {
+            text: `${a} + ${b} = ?`,
+            answer: ans,
+            visual: [{n:a}, {op:'+'}, {n:b}],
+            explain: `Rozbij dodawanie albo policz od większej liczby: <strong>${Math.max(a,b)}</strong> + <strong>${Math.min(a,b)}</strong> = <strong>${ans}</strong>.`
+          };
+        } else {
+          const a = rand(10, 20), b = rand(2, 9);
+          const ans = a - b;
+          return {
+            text: `${a} − ${b} = ?`,
+            answer: ans,
+            visual: [{n:a}, {op:'−'}, {n:b}],
+            explain: `Od <strong>${a}</strong> odejmij <strong>${b}</strong>. Możesz sprawdzić odwrotnie: <strong>${ans}</strong> + <strong>${b}</strong> = <strong>${a}</strong>!`
+          };
+        }
+      }
+
+      if (m === 'missing') {
+        const a = rand(1, 9), ans = rand(1, 9);
+        const total = a + ans;
+        return {
+          text: `${a} + ? = ${total}`,
+          answer: ans,
+          visual: [{n:a}, {op:'+'}, {q:true}, {op:'='}, {n:total}],
+          explain: `Pytamy, ile brakuje od <strong>${a}</strong> do <strong>${total}</strong>. Policz różnicę: <strong>${total} − ${a} = ${ans}</strong>.<br>Sprawdzenie: ${a} + ${ans} = ${total}!`
+        };
+      }
+
+      if (m === 'multiply') {
+        const a = rand(2, 4), b = rand(2, 5);
+        const ans = a * b;
+        const groups = Array.from({length: a}, () => b).join(' + ');
+        return {
+          text: `${a} × ${b} = ?`,
+          answer: ans,
+          visual: Array.from({length: a}, (_, i) => i < a - 1 ? [{n:b},{op:'+'}] : [{n:b}]).flat(),
+          explain: `Mnożenie to dodawanie takich samych grup! Masz <strong>${a}</strong> grupy po <strong>${b}</strong> klocków: ${groups} = <strong>${ans}</strong>.`
+        };
+      }
+
+      // triple
+      const a = rand(2, 7), b = rand(1, 6), c = rand(1, Math.min(5, a + b - 1));
+      const mid = a + b;
+      const ans = mid - c;
+      return {
+        text: `${a} + ${b} − ${c} = ?`,
+        answer: ans,
+        visual: [{n:a}, {op:'+'}, {n:b}, {op:'−'}, {n:c}],
+        explain: `Rób po kolei od lewej:<br>1) Najpierw <strong>${a} + ${b} = ${mid}</strong>.<br>2) Potem <strong>${mid} − ${c} = ${ans}</strong>!`
+      };
+    }
+
+    function renderBlocks(visual) {
+      const stage = document.getElementById('blocks-stage');
+      stage.innerHTML = '';
+      const hatItem = SHOP_ITEMS.find(i => i.id === saveData.activeHat);
+      const hatIcon = hatItem ? hatItem.icon : '';
+
+      visual.forEach(item => {
+        if (item.op) {
+          const op = document.createElement('div');
+          op.className = 'op-symbol';
+          op.textContent = item.op;
+          stage.appendChild(op);
+          return;
+        }
+        if (item.q) {
+          const q = document.createElement('div');
+          q.className = 'op-symbol';
+          q.style.color = '#38bdf8';
+          q.textContent = '❓';
+          stage.appendChild(q);
+          return;
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'block-group';
+        if (hatIcon) {
+          const hat = document.createElement('div');
+          hat.className = 'hat-overlay';
+          hat.textContent = hatIcon;
+          wrap.appendChild(hat);
+        }
+
+        const stack = document.createElement('div');
+        stack.className = 'nb-stack';
+        const showCount = Math.min(item.n, 10);
+        const col = BLOCK_COLORS[showCount] || '#38bdf8';
+        for (let i = 0; i < showCount; i++) {
+          const cube = document.createElement('div');
+          cube.className = 'nb-cube';
+          cube.style.background = col;
+          stack.appendChild(cube);
+        }
+        wrap.appendChild(stack);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'nb-label';
+        lbl.textContent = item.n;
+        wrap.appendChild(lbl);
+
+        stage.appendChild(wrap);
+      });
+    }
+
+    function nextQuestion() {
+      if (round >= TOTAL_ROUNDS) {
+        finishRound();
+        return;
+      }
+      round++;
+      answered = false;
+      currentQuestion = makeQuestion(currentMode);
+
+      document.getElementById('question-text').textContent = currentQuestion.text;
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('next-btn').classList.add('hidden');
+      const learnBox = document.getElementById('learn-box');
+      learnBox.classList.add('hidden');
+      learnBox.innerHTML = '';
+
+      renderBlocks(currentQuestion.visual);
+
+      const opts = new Set([currentQuestion.answer]);
+      while (opts.size < 4) {
+        const delta = rand(-4, 4);
+        const cand = currentQuestion.answer + delta;
+        if (cand >= 0 && cand <= 25) opts.add(cand);
+      }
+      const arr = Array.from(opts).sort(() => Math.random() - 0.5);
+
+      const grid = document.getElementById('answers-grid');
+      grid.innerHTML = '';
+      arr.forEach(val => {
+        const btn = document.createElement('button');
+        btn.className = 'ans-btn';
+        btn.textContent = val;
+        btn.onclick = () => checkAnswer(val, btn);
+        grid.appendChild(btn);
+      });
+
+      updateHud();
+    }
+
+    function toggleLearnHelp() {
+      if (!currentQuestion) return;
+      const box = document.getElementById('learn-box');
+      box.innerHTML = `💡 <strong>Podpowiedź i sposób rozwiązania:</strong><br>${currentQuestion.explain}`;
+      box.classList.toggle('hidden');
+    }
+
+    function checkAnswer(val, btn) {
+      if (answered) return;
+      const allBtns = Array.from(document.querySelectorAll('.ans-btn'));
+
+      if (val === currentQuestion.answer) {
+        answered = true;
+        btn.classList.add('correct');
+        const bonus = saveData.owned.includes('upg_double') ? 2 : 1;
+        saveData.stars += bonus;
+        roundStars += bonus;
+        persistSave();
+        playGood();
+        spawnConfetti(saveData.owned.includes('upg_mega') ? 140 : 55);
+        document.getElementById('feedback').innerHTML = `✅ Brawo Adaś! +${bonus} ⭐`;
+        document.getElementById('next-btn').classList.remove('hidden');
+      } else {
+        btn.classList.add('wrong');
+        playBad();
+
+        if (currentMode === 'learn') {
+          document.getElementById('feedback').textContent = '💡 Spróbuj jeszcze raz albo kliknij „?” żeby zobaczyć jak to policzyć!';
+          return;
+        }
+
+        if (shieldAvailable) {
+          shieldAvailable = false;
+          updateHud();
+          document.getElementById('feedback').textContent = '🛡️ Tarcza uratowała serduszko! Spróbuj jeszcze raz.';
+          return;
+        }
+
+        lives--;
+        updateHud();
+        if (lives <= 0) {
+          answered = true;
+          allBtns.forEach(b => {
+            if (Number(b.textContent) === currentQuestion.answer) b.classList.add('correct');
+          });
+          document.getElementById('feedback').textContent = `Koniec żyć! Poprawna odpowiedź to ${currentQuestion.answer}.`;
+          setTimeout(finishRound, 1400);
+        } else {
+          document.getElementById('feedback').textContent = '❌ Prawie! Spróbuj jeszcze raz lub kliknij „?”.';
+        }
+      }
+    }
+
+    function finishRound() {
+      showScreen('summary-screen');
+      const win = lives > 0 || currentMode === 'learn';
+      document.getElementById('summary-title').textContent = win ? 'Brawo Adaś! 🎉' : 'Dobra próba Adaś! 💪';
+      document.getElementById('summary-text').textContent =
+        `Ukończono ${round} z ${TOTAL_ROUNDS} zadań. Zdobyłeś w tej rundzie ${roundStars} ⭐!`;
+      if (win) spawnConfetti(120);
+    }
+
+    function openShop() {
+      showScreen('shop-screen');
+      renderShop();
+    }
+
+    function renderShop() {
+      const grid = document.getElementById('shop-grid');
+      grid.innerHTML = '';
+      SHOP_ITEMS.forEach(item => {
+        const owned = saveData.owned.includes(item.id);
+        const active = saveData.activeHat === item.id;
+        const card = document.createElement('div');
+        card.className = 'shop-item';
+        card.innerHTML = `<div><h3>${item.name}</h3><p>${item.desc}</p></div>`;
+
+        const btn = document.createElement('button');
+        btn.className = 'shop-btn';
+        if (owned && item.type === 'hat') {
+          btn.classList.add(active ? 'active' : 'owned');
+          btn.textContent = active ? 'Założone ✅ (zdejmij)' : 'Załóż';
+          btn.onclick = () => {
+            saveData.activeHat = active ? '' : item.id;
+            persistSave();
+            renderShop();
+          };
+        } else if (owned) {
+          btn.classList.add('owned');
+          btn.textContent = 'Kupione ✅';
+        } else {
+          btn.textContent = `Kup za ${item.cost} ⭐`;
+          btn.onclick = () => {
+            if (saveData.stars >= item.cost) {
+              saveData.stars -= item.cost;
+              saveData.owned.push(item.id);
+              if (item.type === 'hat') saveData.activeHat = item.id;
+              persistSave();
+              playGood();
+              spawnConfetti(70);
+              renderShop();
+            } else {
+              playBad();
+              btn.textContent = `Brakuje ${item.cost - saveData.stars} ⭐`;
+              setTimeout(renderShop, 1000);
+            }
+          };
+        }
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+    }
+
+    // Konfetti
+    const cCanvas = document.getElementById('confetti');
+    const cCtx = cCanvas.getContext('2d');
+    let particles = [];
+    function spawnConfetti(count) {
+      cCanvas.width = window.innerWidth;
+      cCanvas.height = window.innerHeight;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * cCanvas.width,
+          y: -10,
+          vx: (Math.random() - 0.5) * 6,
+          vy: Math.random() * 5 + 3,
+          size: Math.random() * 9 + 5,
+          color: ['#facc15','#ef4444','#22c55e','#38bdf8','#ec4899','#a855f7'][rand(0,5)]
+        });
+      }
+      requestAnimationFrame(drawConfetti);
+    }
+
+    function drawConfetti() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(p.x, p.y, p.size, p.size);
+      });
+      particles = particles.filter(p => p.y < cCanvas.height + 20);
+      if (particles.length > 0) requestAnimationFrame(drawConfetti);
+    }
+
+    // Skróty klawiaturowe pod pilota / klawiaturę
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '?' || e.key.toLowerCase() === 'h') {
+        if (!document.getElementById('game-screen').classList.contains('hidden')) {
+          toggleLearnHelp();
+        }
+      }
+    });
+
+    updateHud();
+  </script>
+</body>
+</html>
