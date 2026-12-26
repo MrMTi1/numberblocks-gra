@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADAŚ – Matematyczne Klocki</title>
+  <style>
+    :root {
+      --bg1: #1e293b;
+      --bg2: #0f172a;
+      --card: rgba(30, 41, 59, 0.92);
+      --accent: #facc15;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --info: #38bdf8;
+      --text: #f8fafc;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #334155 0%, var(--bg1) 45%, var(--bg2) 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+    }
+
+    .corner-badge {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      background: linear-gradient(135deg, #f43f5e, #fb923c);
+      color: #fff;
+      font-weight: 800;
+      font-size: clamp(0.82rem, 1.3vw, 1rem);
+      padding: 7px 15px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(244, 63, 94, 0.4);
+      z-index: 20;
+    }
+
+    .hero-title {
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 900;
+      letter-spacing: 6px;
+      margin: 0;
+      background: linear-gradient(90deg, #facc15, #fb7185, #38bdf8, #4ade80, #facc15);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shine 6s linear infinite;
+      line-height: 1.05;
+    }
+
+    @keyframes shine {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 300% 50%; }
+    }
+
+    .subtitle {
+      font-size: clamp(0.9rem, 1.6vw, 1.15rem);
+      color: #cbd5e1;
+      margin: 2px 0 10px;
+      font-weight: 600;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      width: 100%;
+      max-width: 1040px;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid #475569;
+      border-radius: 999px;
+      padding: 6px 15px;
+      font-size: clamp(0.88rem, 1.4vw, 1.08rem);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 1040px;
+      background: var(--card);
+      border: 3px solid #475569;
+      border-radius: 26px;
+      padding: 18px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 3px solid transparent;
+      border-radius: 18px;
+      font-weight: 800;
+      color: #fff;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:focus-visible,
+    button:hover,
+    button.focused {
+      outline: none;
+      border-color: var(--accent) !important;
+      transform: scale(1.04);
+      box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.35), 0 10px 22px rgba(0, 0, 0, 0.4);
+    }
+
+    /* MENU */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .btn-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .mode-btn {
+      padding: 18px 14px;
+      font-size: clamp(1.05rem, 1.7vw, 1.28rem);
+      background: linear-gradient(145deg, #334155, #1e293b);
+      border-color: #64748b;
+    }
+
+    .mode-btn small {
+      display: block;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    .btn-shop {
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      padding: 13px 26px;
+      font-size: 1.15rem;
+      margin-top: 16px;
+    }
+
+    .btn-secondary {
+      background: #475569;
+      padding: 10px 20px;
+      font-size: 1rem;
+    }
+
+    .btn-help {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      padding: 8px 22px;
+      font-size: 1.3rem;
+      border-color: #7dd3fc;
+    }
+
+    /* GRA */
+    .question-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .question-text {
+      font-size: clamp(2rem, 4.4vw, 3.2rem);
+      font-weight: 900;
+      margin: 4px 0 10px;
+      letter-spacing: 2px;
+    }
+
+    .blocks-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      min-height: 76px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 18px;
+    }
+
+    .block-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      position: relative;
+      padding-top: 20px;
+    }
+
+    .hat-overlay {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.4rem;
+      pointer-events: none;
+    }
+
+    .nb-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2px;
+      align-items: center;
+    }
+
+    .nb-cube {
+      width: 22px;
+      height: 15px;
+      border-radius: 5px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .nb-label {
+      font-size: 1.2rem;
+      font-weight: 900;
+      margin-left: 3px;
+    }
+
+    .op-symbol {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .answers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .answers-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .ans-btn {
+      padding: 20px 12px;
+      font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+      background: linear-gradient(145deg, #2563eb, #1d4ed8);
+      border-color: #60a5fa;
+    }
+
+    .ans-btn.correct {
+      background: linear-gradient(145deg, #16a34a, #15803d) !important;
+      border-color: #86efac !important;
+    }
+
+    .ans-btn.wrong {
+      background: linear-gradient(145deg, #dc2626, #b91c1c) !important;
+      border-color: #fca5a5 !important;
+    }
+
+    .learn-box {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 2.5px solid #38bdf8;
+      text-align: left;
+      font-size: clamp(0.95rem, 1.6vw, 1.18rem);
+      line-height: 1.4;
+    }
+
+    .learn-box strong { color: var(--accent); }
+
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      min-height: 44px;
+    }
+
+    .feedback {
+      font-size: 1.25rem;
+      font-weight: 900;
+      text-align: left;
+      flex: 1;
+    }
+
+    /* SKLEP */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .shop-item {
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid #475569;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shop-item h3 { margin: 0; font-size: 1.15rem; }
+    .shop-item p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
+
+    .shop-btn {
+      padding: 10px;
+      font-size: 1rem;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+    }
+
+    .shop-btn.owned { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .shop-btn.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: var(--accent); }
+
+    .hint-bar {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <div class="corner-badge">Dla naszego 6 latka</div>
+  <canvas id="confetti"></canvas>
+
+  <div class="hero-title">ADAŚ</div>
+  <div class="subtitle">Matematyczne Klocki – Gra na TV i Pilota</div>
+
+  <div class="hud">
+    <div class="pill">⭐ Gwiazdki: <span id="stars-count">0</span></div>
+    <div class="pill">❤️ Życia: <span id="lives-display">3</span></div>
+    <div class="pill">🛡️ Tarcza: <span id="shield-display">Brak</span></div>
+    <div class="pill">🎯 Zadanie: <span id="round-display">0 / 10</span></div>
+    <div class="pill">🎨 Dodatek: <span id="active-hat-display">Brak</span></div>
+  </div>
+
+  <!-- MENU -->
+  <div id="menu-screen" class="panel">
+    <h2 style="margin:0; font-size:1.55rem;">Wybierz poziom zabawy</h2>
+    <div class="btn-grid">
+      <button class="mode-btn" onclick="startGame('easy')">🟢 Start (1–10)<small>Proste dodawanie i odejmowanie</small></button>
+      <button class="mode-btn" onclick="startGame('medium')">🟡 Średni (1–20)<small>Większe liczby do 20</small></button>
+      <button class="mode-btn" onclick="startGame('missing')">🔵 Szukaj X<small>Np. 4 + ? = 9</small></button>
+      <button class="mode-btn" onclick="startGame('multiply')">🟣 Mnożenie<small>Grupy klocków (2×3, 3×4)</small></button>
+      <button class="mode-btn" onclick="startGame('triple')">🟠 3 Liczby<small>Np. 2 + 5 − 3</small></button>
+      <button class="mode-btn" onclick="startGame('learn')">💡 Tryb Nauki<small>Bez tracenia żyć, z pomocą</small></button>
+    </div>
+    <button class="btn-shop" onclick="openShop()">🛒 Sklep i Ulepszenia za gwiazdki</button>
+    <div class="hint-bar">Sterowanie: Strzałki na pilocie / klawiaturze + OK (Enter) • <b>?</b> lub <b>H</b> = podpowiedź</div>
+  </div>
+
+  <!-- GRA -->
+  <div id="game-screen" class="panel hidden">
+    <div class="question-top">
+      <button class="btn-secondary" onclick="backToMenu()">⬅ Menu</button>
+      <div style="font-weight:800; font-size:1.1rem;" id="mode-badge">Tryb</div>
+      <button class="btn-help" id="help-btn" onclick="toggleLearnHelp()" title="Pokaż odpowiedź i jak ją obliczyć">?</button>
+    </div>
+
+    <div class="question-text" id="question-text">2 + 3 = ?</div>
+    <div class="blocks-stage" id="blocks-stage"></div>
+    <div class="answers-grid" id="answers-grid"></div>
+    <div id="learn-box" class="learn-box hidden"></div>
+
+    <div class="feedback-row">
+      <div class="feedback" id="feedback"></div>
+      <button id="next-btn" class="btn-shop hidden" style="margin:0; padding:10px 22px;" onclick="nextQuestion()">Dalej ➡</button>
+    </div>
+  </div>
+
+  <!-- SKLEP -->
+  <div id="shop-screen" class="panel hidden">
+    <div class="question-top">
+      <button class="btn-secondary" onclick="backToMenu()">⬅ Wróć</button>
+      <h2 style="margin:0; font-size:1.55rem;">🛒 Sklep i Ulepszenia Adasia</h2>
+      <div class="pill">⭐ <span id="shop-stars">0</span></div>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+
+  <!-- PODSUMOWANIE -->
+  <div id="summary-screen" class="panel hidden">
+    <h2 style="font-size:2.2rem; margin:10px 0;" id="summary-title">Brawo Adaś! 🎉</h2>
+    <p style="font-size:1.3rem;" id="summary-text"></p>
+    <div style="display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:18px;">
+      <button class="btn-shop" style="margin:0;" onclick="startGame(currentMode)">Zagraj jeszcze raz</button>
+      <button class="btn-secondary" onclick="openShop()">🛒 Sklep</button>
+      <button class="btn-secondary" onclick="backToMenu()">⬅ Menu</button>
+    </div>
+  </div>
+
+  <script>
+    const BLOCK_COLORS = {
+      1:'#ef4444', 2:'#f97316', 3:'#facc15', 4:'#22c55e', 5:'#06b6d4',
+      6:'#a855f7', 7:'#ec4899', 8:'#3b82f6', 9:'#94a3b8', 10:'#f8fafc'
+    };
+
+    const SHOP_ITEMS = [
+      { id:'hat_crown',  name:'👑 Złota Korona',      desc:'Korona nad klockami',          cost:5,  type:'hat',  icon:'👑' },
+      { id:'hat_cool',   name:'😎 Okulary Mistrza',   desc:'Okulary na klockach',          cost:8,  type:'hat',  icon:'😎' },
+      { id:'hat_party',  name:'🥳 Czapka Imprezowa',  desc:'Czapka na głowie',             cost:10, type:'hat',  icon:'🥳' },
+      { id:'hat_rocket', name:'🚀 Turbo Rakieta',     desc:'Rakieta nad klockami',         cost:15, type:'hat',  icon:'🚀' },
+      { id:'upg_shield', name:'🛡️ Tarcza Błędu',      desc:'Chroni 1 serduszko w rundzie', cost:12, type:'perk' },
+      { id:'upg_double', name:'✨ Podwójne Gwiazdki', desc:'+1 ekstra gwiazdka',           cost:20, type:'perk' },
+      { id:'upg_mega',   name:'🎊 Mega Konfetti',     desc:'Większy wybuch konfetti',      cost:15, type:'perk' }
+    ];
+
+    const SAVE_KEY = 'adas_klocki_save_v4';
+    let saveData = loadSave();
+
+    let currentMode = 'easy';
+    let round = 0;
+    const TOTAL_ROUNDS = 10;
+    let lives = 3;
+    let shieldAvailable = false;
+    let roundStars = 0;
+    let currentQuestion = null;
+    let answered = false;
+    let focusIdx = 0;
+    let autoNextTimer = null;
+
+    let audioCtx = null;
+    function beep(freq, dur, type='sine') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playGood() {
+      beep(523, 0.11);
+      setTimeout(() => beep(659, 0.11), 95);
+      setTimeout(() => beep(784, 0.22), 190);
+    }
+
+    function playBad() { beep(220, 0.22, 'sawtooth'); }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { stars: 0, owned: [], activeHat: '' };
+    }
+
+    function persistSave() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById('stars-count').textContent = saveData.stars;
+      document.getElementById('shop-stars').textContent = saveData.stars;
+      document.getElementById('lives-display').textContent = currentMode === 'learn' ? '∞' : Math.max(0, lives);
+      document.getElementById('round-display').textContent = `${round} / ${TOTAL_ROUNDS}`;
+      document.getElementById('shield-display').textContent =
+        saveData.owned.includes('upg_shield') ? (shieldAvailable ? 'Aktywna' : 'Użyta') : 'Brak';
+      const hat = SHOP_ITEMS.find(i => i.id === saveData.activeHat);
+      document.getElementById('active-hat-display').textContent = hat ? hat.icon : 'Brak';
+    }
+
+    function clearAutoNext() {
+      if (autoNextTimer) {
+        clearTimeout(autoNextTimer);
+        autoNextTimer = null;
+      }
+    }
+
+    function getVisibleButtons() {
+      const activePanel = document.querySelector('.panel:not(.hidden)');
+      if (!activePanel) return [];
+      return Array.from(activePanel.querySelectorAll('button:not(.hidden)'));
+    }
+
+    function syncFocus(idx = 0) {
+      const btns = getVisibleButtons();
+      document.querySelectorAll('button.focused').forEach(b => b.classList.remove('focused'));
+      if (!btns.length) return;
+      focusIdx = ((idx % btns.length) + btns.length) % btns.length;
+      btns[focusIdx].classList.add('focused');
+      btns[focusIdx].focus({ preventScroll: true });
+    }
+
+    function showScreen(id) {
+      clearAutoNext();
+      ['menu-screen','game-screen','shop-screen','summary-screen'].forEach(s => {
+        document.getElementById(s).classList.toggle('hidden', s !== id);
+      });
+      requestAnimationFrame(() => syncFocus(0));
+    }
+
+    function backToMenu() { showScreen('menu-screen'); updateHud(); }
+
+    function startGame(mode) {
+      clearAutoNext();
+      currentMode = mode;
+      round = 0;
+      roundStars = 0;
+      lives = 3;
+      shieldAvailable = saveData.owned.includes('upg_shield');
+      const labels = {
+        easy:'🟢 Start (1–10)', medium:'🟡 Średni (1–20)', missing:'🔵 Szukaj X',
+        multiply:'🟣 Mnożenie', triple:'🟠 3 Liczby', learn:'💡 Tryb Nauki'
+      };
+      document.getElementById('mode-badge').textContent = labels[mode] || mode;
+      showScreen('game-screen');
+      nextQuestion();
+    }
+
+    const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+
+    function makeQuestion(mode) {
+      const m = mode === 'learn' ? ['easy','medium','missing'][rand(0,2)] : mode;
+      if (m === 'easy') {
+        if (Math.random() < 0.55) {
+          const a = rand(1,5), b = rand(1,5), ans = a + b;
+          const steps = Array.from({length:b}, (_,i) => a + i + 1);
+          return { text:`${a} + ${b} = ?`, answer:ans, visual:[{n:a},{op:'+'},{n:b}],
+            explain:`Zacznij od <strong>${a}</strong> i dolicz <strong>${b}</strong>: ${a} → ${steps.join(', ')}. Wynik: <strong>${ans}</strong>.` };
+        }
+        const a = rand(4,10), b = rand(1,a-1), ans = a - b;
+        const steps = Array.from({length:b}, (_,i) => a - i - 1);
+        return { text:`${a} − ${b} = ?`, answer:ans, visual:[{n:a},{op:'−'},{n:b}],
+          explain:`Od <strong>${a}</strong> cofnij się o <strong>${b}</strong>: ${a} → ${steps.join(', ')}. Wynik: <strong>${ans}</strong>.` };
+      }
+      if (m === 'medium') {
+        if (Math.random() < 0.55) {
+          const a = rand(5,11), b = rand(3,9), ans = a + b;
+          return { text:`${a} + ${b} = ?`, answer:ans, visual:[{n:a},{op:'+'},{n:b}],
+            explain:`Licz od większej liczby: <strong>${Math.max(a,b)}</strong> + <strong>${Math.min(a,b)}</strong> = <strong>${ans}</strong>.` };
+        }
+        const a = rand(10,20), b = rand(2,9), ans = a - b;
+        return { text:`${a} − ${b} = ?`, answer:ans, visual:[{n:a},{op:'−'},{n:b}],
+          explain:`Sprawdzenie odwrotne: <strong>${ans}</strong> + <strong>${b}</strong> = <strong>${a}</strong>. Wynik: <strong>${ans}</strong>.` };
+      }
+      if (m === 'missing') {
+        const a = rand(1,9), ans = rand(1,9), total = a + ans;
+        return { text:`${a} + ? = ${total}`, answer:ans, visual:[{n:a},{op:'+'},{q:true},{op:'='},{n:total}],
+          explain:`Ile brakuje od <strong>${a}</strong> do <strong>${total}</strong>? <strong>${total} − ${a} = ${ans}</strong>.` };
+      }
+      if (m === 'multiply') {
+        const a = rand(2,4), b = rand(2,5), ans = a * b;
+        return { text:`${a} × ${b} = ?`, answer:ans,
+          visual:Array.from({length:a},(_,i)=>i<a-1?[{n:b},{op:'+'}]:[{n:b}]).flat(),
+          explain:`<strong>${a}</strong> grupy po <strong>${b}</strong> klocków: ${Array(a).fill(b).join(' + ')} = <strong>${ans}</strong>.` };
+      }
+      const a = rand(2,7), b = rand(1,6), c = rand(1,Math.min(5,a+b-1)), mid = a+b, ans = mid-c;
+      return { text:`${a} + ${b} − ${c} = ?`, answer:ans, visual:[{n:a},{op:'+'},{n:b},{op:'−'},{n:c}],
+        explain:`Po kolei: <strong>${a} + ${b} = ${mid}</strong>, potem <strong>${mid} − ${c} = ${ans}</strong>.` };
+    }
+
+    function renderBlocks(visual) {
+      const stage = document.getElementById('blocks-stage');
+      stage.innerHTML = '';
+      const hat = SHOP_ITEMS.find(i => i.id === saveData.activeHat)?.icon || '';
+      visual.forEach(item => {
+        if (item.op) {
+          const el = document.createElement('div');
+          el.className = 'op-symbol';
+          el.textContent = item.op;
+          stage.appendChild(el);
+          return;
+        }
+        if (item.q) {
+          const el = document.createElement('div');
+          el.className = 'op-symbol';
+          el.style.color = '#38bdf8';
+          el.textContent = '❓';
+          stage.appendChild(el);
+          return;
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'block-group';
+        if (hat) {
+          const h = document.createElement('div');
+          h.className = 'hat-overlay';
+          h.textContent = hat;
+          wrap.appendChild(h);
+        }
+        const stack = document.createElement('div');
+        stack.className = 'nb-stack';
+        const cnt = Math.min(item.n, 10);
+        const col = BLOCK_COLORS[cnt] || '#38bdf8';
+        for (let i = 0; i < cnt; i++) {
+          const c = document.createElement('div');
+          c.className = 'nb-cube';
+          c.style.background = col;
+          stack.appendChild(c);
+        }
+        wrap.appendChild(stack);
+        const lbl = document.createElement('div');
+        lbl.className = 'nb-label';
+        lbl.textContent = item.n;
+        wrap.appendChild(lbl);
+        stage.appendChild(wrap);
+      });
+    }
+
+    function nextQuestion() {
+      clearAutoNext();
+      if (round >= TOTAL_ROUNDS) return finishRound();
+      round++;
+      answered = false;
+      currentQuestion = makeQuestion(currentMode);
+
+      document.getElementById('question-text').textContent = currentQuestion.text;
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('next-btn').classList.add('hidden');
+      document.getElementById('learn-box').classList.add('hidden');
+      renderBlocks(currentQuestion.visual);
+
+      const opts = new Set([currentQuestion.answer]);
+      while (opts.size < 4) {
+        const cand = currentQuestion.answer + rand(-4, 4);
+        if (cand >= 0 && cand <= 25) opts.add(cand);
+      }
+      const grid = document.getElementById('answers-grid');
+      grid.innerHTML = '';
+      Array.from(opts).sort(() => Math.random() - 0.5).forEach(val => {
+        const btn = document.createElement('button');
+        btn.className = 'ans-btn';
+        btn.textContent = val;
+        btn.onclick = () => checkAnswer(val, btn);
+        grid.appendChild(btn);
+      });
+
+      updateHud();
+      requestAnimationFrame(() => syncFocus(2));
+    }
+
+    function toggleLearnHelp() {
+      if (!currentQuestion) return;
+      const box = document.getElementById('learn-box');
+      box.innerHTML = `💡 <strong>Poprawna odpowiedź: ${currentQuestion.answer}</strong><br>${currentQuestion.explain}`;
+      box.classList.toggle('hidden');
+    }
+
+    function checkAnswer(val, btn) {
+      if (answered) return;
+      const allBtns = Array.from(document.querySelectorAll('.ans-btn'));
+
+      if (val === currentQuestion.answer) {
+        answered = true;
+        btn.classList.add('correct');
+        const bonus = saveData.owned.includes('upg_double') ? 2 : 1;
+        saveData.stars += bonus;
+        roundStars += bonus;
+        persistSave();
+        playGood();
+        spawnConfetti(saveData.owned.includes('upg_mega') ? 130 : 55);
+        document.getElementById('feedback').textContent = `✅ Brawo Adaś! +${bonus} ⭐`;
+        document.getElementById('next-btn').classList.remove('hidden');
+
+        // Automatyczne przejście do następnego zadania
+        autoNextTimer = setTimeout(() => {
+          nextQuestion();
+        }, 1100);
+      } else {
+        btn.classList.add('wrong');
+        playBad();
+
+        if (currentMode === 'learn') {
+          document.getElementById('feedback').textContent = '💡 Spróbuj jeszcze raz albo kliknij „?”!';
+          return;
+        }
+        if (shieldAvailable) {
+          shieldAvailable = false;
+          updateHud();
+          document.getElementById('feedback').textContent = '🛡️ Tarcza uratowała serduszko!';
+          return;
+        }
+        lives--;
+        updateHud();
+        if (lives <= 0) {
+          answered = true;
+          allBtns.forEach(b => { if (Number(b.textContent) === currentQuestion.answer) b.classList.add('correct'); });
+          document.getElementById('feedback').textContent = `Koniec żyć! Poprawna odpowiedź to ${currentQuestion.answer}.`;
+          autoNextTimer = setTimeout(finishRound, 1400);
+        } else {
+          document.getElementById('feedback').textContent = '❌ Prawie! Spróbuj jeszcze raz lub kliknij „?”.';
+        }
+      }
+    }
+
+    function finishRound() {
+      showScreen('summary-screen');
+      const win = lives > 0 || currentMode === 'learn';
+      document.getElementById('summary-title').textContent = win ? 'Brawo Adaś! 🎉' : 'Dobra próba Adaś! 💪';
+      document.getElementById('summary-text').textContent = `Ukończono ${round} z ${TOTAL_ROUNDS} zadań. Zdobyte gwiazdki: ${roundStars} ⭐`;
+      if (win) spawnConfetti(110);
+    }
+
+    function openShop() { showScreen('shop-screen'); renderShop(); }
+
+    function renderShop() {
+      const grid = document.getElementById('shop-grid');
+      grid.innerHTML = '';
+      SHOP_ITEMS.forEach(item => {
+        const owned = saveData.owned.includes(item.id);
+        const active = saveData.activeHat === item.id;
+        const card = document.createElement('div');
+        card.className = 'shop-item';
+        card.innerHTML = `<div><h3>${item.name}</h3><p>${item.desc}</p></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'shop-btn';
+        if (owned && item.type === 'hat') {
+          btn.classList.add(active ? 'active' : 'owned');
+          btn.textContent = active ? 'Założone ✅ (zdejmij)' : 'Załóż';
+          btn.onclick = () => { saveData.activeHat = active ? '' : item.id; persistSave(); renderShop(); };
+        } else if (owned) {
+          btn.classList.add('owned');
+          btn.textContent = 'Kupione ✅';
+        } else {
+          btn.textContent = `Kup za ${item.cost} ⭐`;
+          btn.onclick = () => {
+            if (saveData.stars >= item.cost) {
+              saveData.stars -= item.cost;
+              saveData.owned.push(item.id);
+              if (item.type === 'hat') saveData.activeHat = item.id;
+              persistSave(); playGood(); spawnConfetti(60); renderShop();
+            } else {
+              playBad();
+              btn.textContent = `Brakuje ${item.cost - saveData.stars} ⭐`;
+              setTimeout(renderShop, 900);
+            }
+          };
+        }
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+      requestAnimationFrame(() => syncFocus(focusIdx));
+    }
+
+    const cCanvas = document.getElementById('confetti');
+    const cCtx = cCanvas.getContext('2d');
+    let particles = [];
+    function spawnConfetti(count) {
+      cCanvas.width = window.innerWidth;
+      cCanvas.height = window.innerHeight;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * cCanvas.width, y: -10,
+          vx: (Math.random() - 0.5) * 6, vy: Math.random() * 5 + 3,
+          size: Math.random() * 8 + 4,
+          color: ['#facc15','#ef4444','#22c55e','#38bdf8','#ec4899','#a855f7'][rand(0,5)]
+        });
+      }
+      requestAnimationFrame(drawConfetti);
+    }
+    function drawConfetti() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      particles.forEach(p => { p.x += p.vx; p.y += p.vy; cCtx.fillStyle = p.color; cCtx.fillRect(p.x, p.y, p.size, p.size); });
+      particles = particles.filter(p => p.y < cCanvas.height + 20);
+      if (particles.length) requestAnimationFrame(drawConfetti);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '?' || e.key.toLowerCase() === 'h') {
+        if (!document.getElementById('game-screen').classList.contains('hidden')) toggleLearnHelp();
+        return;
+      }
+      const btns = getVisibleButtons();
+      if (!btns.length) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); syncFocus(focusIdx + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); syncFocus(focusIdx - 1); }
+    });
+
+    updateHud();
+    syncFocus(0);
+  </script>
+</body>
+</html>
